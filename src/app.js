@@ -305,7 +305,7 @@ const nameCrew = [], carCrew = [], carSet = new THREE.Group(); {
 const cam = new THREE.PerspectiveCamera(40, 1, .05, 9000), rcam = new THREE.PerspectiveCamera();
 // picture quality steps: starts one below the top, drops quickly on a slow machine, climbs when there is room to spare
 const GPU = (() => { try { const g = R.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return String(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); } catch (_) { return ''; } })();
-const NAT = devicePixelRatio || 1, LV = TOUCH ? [[1.25, .5], [1.1, .42], [1, .36], [.85, .3]] : [[1.6, .5], [1.3, .45], [1.1, .4], [1, .35], [.85, .3], [.7, .3]]; let lv = /Intel|SwiftShader|llvmpipe|Basic Render/i.test(GPU) ? 2 : 1; while (lv && lv < LV.length - 1 && LV[lv - 1][0] >= NAT && LV[lv][0] >= NAT) lv++;
+const NAT = devicePixelRatio || 1, LV = TOUCH ? [[1.25, .5], [1.1, .42], [1, .36], [.85, .3]] : [[1.6, .5], [1.3, .45], [1.1, .4], [1, .35], [.85, .3], [.7, .3]]; let lv = /Intel|SwiftShader|llvmpipe|Basic Render/i.test(GPU) ? 3 : TOUCH || /M\d+ (Pro|Max|Ultra)|RTX|RX \d{4}/i.test(GPU) ? 1 : 2; const TOP = lv; while (lv && lv < LV.length - 1 && LV[lv - 1][0] >= NAT && LV[lv][0] >= NAT) lv++;
 if (TEST) lv = 0; let DPR = Math.min(NAT, LV[lv][0]), refS = LV[lv][1];
 const RT = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: TOUCH ? 2 : 4, depthTexture: new THREE.DepthTexture(8, 8, THREE.UnsignedIntType) }), RR = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }); RR.texture.generateMipmaps = false; U.refl.value = RR.texture;
 const comp = new EffectComposer(R, RT), rp = new RenderPass(world, cam), bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .42, .55, .92);
@@ -522,10 +522,10 @@ function light2(sc, y) {
   fno++; const cut = sc === world && snapCam || light2.sc !== sc || light2.st !== st || light2.full; light2.full = TEST && !window.OPT; light2.sc = sc; light2.st = st;
   if (sc === studio) { ST.key.shadow.needsUpdate = cut || fno % 2 === 0; if (cut || fno % 2) mirror(sc, y); return; }
   const up = S > sFly + 420 && S < sLand - 520 && st === 'drive', shut = (st === 'parked' && parkT > 1.2) || (inside() !== '' && certT > 1.6), still = shut || (st === 'podium' && finT > 5) || (st === 'end' && endT > 6.5) || ((st === 'lights' || st === 'drive') && v < .05);
-  sun.shadow.needsUpdate = cut || !(up || shut) && (!still || fno % 6 === 0);
+  sun.shadow.needsUpdate = cut || !(up || shut) && (!still || fno % 6 === 1);
   inLight.shadow.needsUpdate = cut || inLight.intensity > .4 && (!still || fno % 2 === 0);
   const r = roomNow(); if (castG !== r) { castG = r; ROOMS.forEach(q => setCast(q, q === r)); inLight.shadow.needsUpdate = true; }
-  if (cut || !shut && (up ? fno % 8 === 0 : v > 5 || st === 'end' || st === 'podium' ? !still || fno % 2 : fno % 2)) mirror(sc, y);
+  if (cut || !shut && (up ? fno % 8 === 0 : v > 5 || st === 'end' || st === 'podium' ? !still || fno % 3 === 0 : fno % 2)) mirror(sc, y);
 }
 const setCast = (q, on) => { if (!q.cast) { q.cast = []; q.grp.traverse(o => { if (o.isMesh && o.castShadow) q.cast.push(o); }); } for (const o of q.cast) o.castShadow = on; };
 function frame(dt) {
@@ -542,8 +542,8 @@ function loop(now) {
   requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if ($('read').classList.contains('on')) return;
   if (settled && raw < .25) { t0L += raw; if (t0L > .8 && FT.push(raw) >= 45) { // the middle value, so one hiccup never lowers the picture
     const md = FT.sort((a, b) => a - b)[22]; FT.length = 0; const floor = TOUCH ? LV.length - 1 : md > 1 / 25 ? LV.length - 1 : 3;
-    if (md > 1 / 46 && lv < floor) { const b = bad[lv] ||= { n: 0 }; b.n++; b.t = now; good = 0; t0L = 0; level(Math.min(floor, lv + (md > 1 / 26 ? 2 : 1))); }
-    else if (md < 1 / 56 && ++good >= 4 && lv > 0 && LV[lv][0] < NAT) { const b = bad[lv - 1]; if (!b || b.n < 3 && now - b.t > 15000 * b.n) { good = 0; t0L = 0; level(lv - 1); } }
+    if (md > 1 / 54 && lv < floor) { const b = bad[lv] ||= { n: 0 }; b.n++; b.t = now; good = 0; t0L = 0; level(Math.min(floor, lv + (md > 1 / 26 ? 2 : 1))); }
+    else if (md < 1 / 56 && ++good >= 5 && lv > TOP && LV[lv][0] < NAT) { const b = bad[lv - 1]; if (!b || b.n < 3 && now - b.t > 20000 * b.n) { good = 0; t0L = 0; level(lv - 1); } }
   } }
   frame(Math.min(raw, .05));
 }
@@ -742,7 +742,7 @@ await Y();
 {
   const g1 = new THREE.CapsuleGeometry(.2, .38, 1, 5).translate(0, .3, 0), g2 = new THREE.IcosahedronGeometry(.125, 0).translate(0, .82, 0), M = [], cols = [[.45, .01, .02], [.5, .03, .03], [.55, .55, .55], [.03, .03, .04], [.6, .26, .02], [.03, .08, .3], [.05, .3, .3], [.4, .02, .03]];
   for (let r = 0; r < 22; r++) for (let x = -69; x < 229; x += .74) if (rnd() < .8) M.push([x + rr(-.1, .1), 1.7 + r * .47 + (rnd() < .2 ? .3 : 0), 36.5 + r * .85]);
-  const mk = (g, cf) => { const m = std({ color: 0xffffff, roughness: .85 }); m.onBeforeCompile = s => { s.uniforms.uTi = U.t; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTi;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat ph=instanceMatrix[3].x*1.7+instanceMatrix[3].z*2.3;transformed.y+=max(0.,sin(uTi*5.+ph))*.10*step(.55,fract(ph*.37));'); }; const o = new THREE.InstancedMesh(g, m, M.length); M.forEach((p, i) => { o.setMatrixAt(i, M4(...p, Math.PI, 1)); o.setColorAt(i, cf(i)); }); world.add(o); };
+  const mk = (g, cf) => { const m = std({ color: 0xffffff, roughness: .85 }); m.onBeforeCompile = s => { s.uniforms.uTi = U.t; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTi;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat ph=instanceMatrix[3].x*1.7+instanceMatrix[3].z*2.3;transformed.y+=max(0.,sin(uTi*5.+ph))*.10*step(.55,fract(ph*.37));'); }; const B = {}; M.forEach((p, i) => (B[Math.floor(p[0] / 40)] ||= []).push(i)); for (const k in B) { const o = new THREE.InstancedMesh(g, m, B[k].length); B[k].forEach((i, j) => { o.setMatrixAt(j, M4(...M[i], Math.PI, 1)); o.setColorAt(j, cf(i)); }); o.computeBoundingSphere(); world.add(o); } };
   mk(g1, i => C(...cols[(i * 7 + (i >> 3)) % 8])); mk(g2, i => C(...[[.32, .19, .12], [.42, .27, .19], [.2, .11, .07]][i % 3]));
 }
 await Y();
