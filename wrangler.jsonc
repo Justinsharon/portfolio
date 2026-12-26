@@ -1,0 +1,7 @@
+{
+  // Hosting settings for Cloudflare: serve this folder as a plain website
+  "name": "justinsharon",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": { "directory": "." }
+}
