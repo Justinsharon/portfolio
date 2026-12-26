@@ -24,3 +24,7 @@ Then open http://localhost:8000
 
 ## Host it on Netlify
 Connect this repository. Leave the build command empty and set the publish directory to `.`
+
+## Code
+
+`lap.min.js` is built from `src/app.js` (with three.js 0.170 and `src/words.js` bundled in) using esbuild. The opening scene loads from `open.bin` and `driver.bin`; the track follows from `world.bin` while the opening is on screen.

@@ -6,7 +6,9 @@
 <meta name="claude:search" content="A 3D portfolio you drive. Scroll and a 3D driver in a red race suit gets his helmet and gets into a red race car, then hold the mouse to drive through a pit lane where each garage is a job or project, out onto the Suzuka circuit, through walls of skills, to a podium and a Ferris wheel. Has contact details, a CV download and a plain reading version. Interactive racing portfolio, WebGL.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" href="onest.woff2" as="font" type="font/woff2" crossorigin>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="modulepreload" href="lap.min.js?v=ecacc8f8">
+<link rel="preload" href="open.bin?v=ecacc8f8" as="fetch" crossorigin>
+<link rel="preload" href="driver.bin?v=ecacc8f8" as="fetch" crossorigin>
 <style>
 @font-face{font-family:Onest;src:url(onest.woff2) format('woff2');font-weight:100 900;font-display:swap}
 @font-face{font-family:Onest;src:url(onest-ext.woff2) format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
@@ -105,6 +107,8 @@ h1,h2{font:400 clamp(38px,5.2vw,78px)/1 var(--d);letter-spacing:-.045em;margin:0
 @media(max-width:700px){nav{padding:12px 14px}nav b{font-size:17px}nav button{padding:0 14px;font-size:15px}#say{left:14px;width:calc(100vw - 28px);bottom:76px}#say .card{padding:18px 20px 20px;border-radius:24px}#say h2{font-size:30px}#spd{display:none}#go,#talk{right:14px}#read article{grid-template-columns:minmax(0,1fr);padding:24px 20px;border-radius:26px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:700px),(max-aspect-ratio:1/1){#gar{bottom:76px;max-height:54vh}#gar .gr{padding-bottom:24px}#hint{bottom:18px}body:has(#gar.on) .shade{opacity:1;background:linear-gradient(to top,#0d080d 84px,rgba(13,8,13,.82) 34%,transparent 62%)}}
+body.lite nav button,body.lite #hint{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(14,10,14,.62)}
+body.lite #say .card,body.lite #gar .card{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(155deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 46%),color-mix(in srgb,var(--c,#7c1d22) 40%,rgba(12,10,14,.86))}
 </style>
 </head>
 <body>
@@ -120,6 +124,6 @@ h1,h2{font:400 clamp(38px,5.2vw,78px)/1 var(--d);letter-spacing:-.045em;margin:0
 <svg id="cur" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" opacity=".55"/><circle class="f" cx="22" cy="22" r="18"/></svg>
 <div id="load"><h1>Justin S Sharon</h1><div id="lt">Bringing the car out</div><i id="bar"></i></div>
 <div id="read"></div>
-<script type="module" src="lap.js"></script>
+<script type="module" src="lap.min.js?v=ecacc8f8"></script>
 </body>
 </html>
