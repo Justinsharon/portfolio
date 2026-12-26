@@ -1,0 +1,26 @@
+# Justin S Sharon, one lap
+
+My portfolio as a 3D race lap. Scroll to put on the helmet and get in the car, then hold the mouse to drive. Each garage in the pit lane is a job or project. After that come my certificates, skills, recognition and contact details.
+
+There is also a plain reading version: open **Let's talk**, then **Read the portfolio as a page**.
+
+## Run it
+There is no build step. Serve the folder with any web server:
+
+```
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000
+
+## Files
+| File | What it is |
+|---|---|
+| `index.html` | Page and styles |
+| `words.js` | Every word on the page |
+| `lap.js` | The 3D scenes and the drive, built with Three.js |
+| `world.json`, `world64.json`, `driver.json` | 3D models |
+| `*.mp4`, `p_*.jpg` | Project recordings and their posters |
+
+## Host it on Netlify
+Connect this repository. Leave the build command empty and set the publish directory to `.`
