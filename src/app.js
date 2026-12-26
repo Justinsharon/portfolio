@@ -305,7 +305,7 @@ const nameCrew = [], carCrew = [], carSet = new THREE.Group(); {
 const cam = new THREE.PerspectiveCamera(40, 1, .05, 9000), rcam = new THREE.PerspectiveCamera();
 // picture quality steps: starts one below the top, drops quickly on a slow machine, climbs when there is room to spare
 const GPU = (() => { try { const g = R.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return String(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); } catch (_) { return ''; } })();
-const NAT = devicePixelRatio || 1, LV = TOUCH ? [[1.25, .5], [1.1, .42], [1, .36], [.85, .3]] : [[1.6, .5], [1.3, .45], [1.1, .4], [1, .35], [.85, .3], [.7, .3]]; let lv = /Intel|SwiftShader|llvmpipe|Basic Render/i.test(GPU) ? 3 : TOUCH || /M\d+ (Pro|Max|Ultra)|RTX|RX \d{4}/i.test(GPU) ? 1 : 2; const TOP = lv; while (lv && lv < LV.length - 1 && LV[lv - 1][0] >= NAT && LV[lv][0] >= NAT) lv++;
+const NAT = devicePixelRatio || 1, LV = TOUCH ? [[1.25, .5], [1.1, .42], [1, .36], [.85, .3]] : [[1.6, .5], [1.3, .45], [1.1, .4], [1, .35], [.85, .3], [.7, .3]]; let lv = TOUCH || /M[0-9]+ (Pro|Max|Ultra)|RTX|RX [0-9]{4}/i.test(GPU) ? 1 : 3; const TOP = lv; while (lv && lv < LV.length - 1 && LV[lv - 1][0] >= NAT && LV[lv][0] >= NAT) lv++;
 if (TEST) lv = 0; let DPR = Math.min(NAT, LV[lv][0]), refS = LV[lv][1];
 const RT = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: TOUCH ? 2 : 4, depthTexture: new THREE.DepthTexture(8, 8, THREE.UnsignedIntType) }), RR = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }); RR.texture.generateMipmaps = false; U.refl.value = RR.texture;
 const comp = new EffectComposer(R, RT), rp = new RenderPass(world, cam), bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .42, .55, .92);
@@ -543,7 +543,7 @@ function loop(now) {
   if (settled && raw < .25) { t0L += raw; if (t0L > .8 && FT.push(raw) >= 45) { // the middle value, so one hiccup never lowers the picture
     const md = FT.sort((a, b) => a - b)[22]; FT.length = 0; const floor = TOUCH ? LV.length - 1 : md > 1 / 25 ? LV.length - 1 : 3;
     if (md > 1 / 54 && lv < floor) { const b = bad[lv] ||= { n: 0 }; b.n++; b.t = now; good = 0; t0L = 0; level(Math.min(floor, lv + (md > 1 / 26 ? 2 : 1))); }
-    else if (md < 1 / 56 && ++good >= 5 && lv > TOP && LV[lv][0] < NAT) { const b = bad[lv - 1]; if (!b || b.n < 3 && now - b.t > 20000 * b.n) { good = 0; t0L = 0; level(lv - 1); } }
+    else if (md < 1 / 56 && ++good >= 5 && lv > (md < 1 / 95 ? 1 : TOP) && LV[lv][0] < NAT) { const b = bad[lv - 1]; if (!b || b.n < 3 && now - b.t > 20000 * b.n) { good = 0; t0L = 0; level(lv - 1); } }
   } }
   frame(Math.min(raw, .05));
 }
