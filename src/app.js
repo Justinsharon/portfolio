@@ -62,7 +62,7 @@ return vec4(mix(fogColor,vec3(.56,.27,.15),s*.7),clamp(a,0.,1.));}
 /* ---------- renderer ---------- */
 const canvas = $('c');
 let R;
-try { R = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
+try { R = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'high-performance' }); }
 catch (e) { $('load').classList.add('gone'); read(true); $('bBack').remove(); throw e; }
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.info.autoReset = false;
@@ -98,9 +98,9 @@ const tFl = tex('flakeN'), tF = tex('fabricN'), tK = tex('carbon', 1), tKN = tex
 let W, BUF;
 try { [W] = await Promise.all([pOpen.then(r => own(r, 'a')), ...wait, Promise.all([document.fonts.load('600 40px Onest'), document.fonts.load('400 40px Onest')]).catch(() => 0)]); }
 catch (e) { $('lt').textContent = 'The connection dropped. Refresh to try again.'; throw e; }
-const n1 = wait.length, tA = tex('asphalt'), tAN = tex('asphaltN'), tG = tex('grass', 1), tBr = tex('brick', 1), tBrN = tex('brickN'), tBrR = tex('brickR'), tC2 = tex('conc2', 1), tC2N = tex('conc2N'), tLf = tex('leaf', 1, 'webp');
+const n1 = wait.length, tA = tex('asphalt'), tAN = tex('asphaltN'), tG = tex('grass', 1), tBr = tex('brick', 1), tBrN = tex('brickN'), tBrR = tex('brickR'), tC2 = tex('conc2', 1), tC2N = tex('conc2N'), tLf = tex('leaf', 1, 'webp'), tGF = tex('g_floor', 1, 'webp'), tGS = tex('g_shell', 1, 'webp'), tGK = tex('g_kit', 1, 'webp');
 const WSZ = WORLD_BYTES; let got2 = 0; const pDrv = pDriver.then(r => r, e => { $('lt').textContent = 'The connection dropped. Refresh to try again.'; throw e; });
-const pWorld = pDrv.then(() => unpack('world.bin', n => { got2 += n; pct = Math.min(60, got2 / WSZ * 60 | 0); })); pWorld.catch(() => {});
+const pWorld = pDrv.then(() => unpack('world.bin', n => { got2 += n; pct = Math.min(60, got2 / WSZ * 60 | 0); })); pWorld.catch(() => {}); const pGar = pWorld.then(() => unpack('garage.bin', () => {})); pGar.catch(() => {});
 const f32 = (o, n) => new Float32Array(BUF, o, n);
 function geo(e) { const BUF = e.b;
   const g = new THREE.BufferGeometry(), n = e.nv; let p;
@@ -235,11 +235,11 @@ const RMC = {}; function matR(n, tint) { const key = n + (tint ? tint.getHexStri
 function shade6(c) { const suit = c.clone().multiplyScalar(.62), h = {}; suit.getHSL(h); return suit.setHSL(h.h, Math.min(1, h.s * 1.15), h.l); }
 function worker(k, tint, sc = .42) { const w = new THREE.Group(); for (const e of W['w_' + k]) { const o = new THREE.Mesh(GC[e.k] ||= geo(e), e.m === 'team0' || e.m === 'capacc' ? matR(e.m, tint) : matR(e.m)); o.castShadow = o.receiveShadow = true; w.add(o); } w.scale.setScalar(sc); w.userData.k = k; return w; }
 function model(n) { const g = new THREE.Group(); for (const e of W[n]) { const o = new THREE.Mesh(GC[e.k] ||= geo(e), matR(e.m)); o.castShadow = o.receiveShadow = !/^e_|clear/.test(e.m); g.add(o); } return g; }
-const crewMove = (w, t) => { const u = w.userData; if (u.k === 'pol') { w.rotation.y = u.a + Math.sin(t * 5 + u.f) * .05; w.position.y = u.y + Math.sin(t * 2.3 + u.f) * .012; } else if (u.k === 'top') w.rotation.y = u.a + Math.sin(t * 1.3 + u.f) * .35; else if (u.k === 'reach') w.rotation.y = u.a + Math.sin(t * 1.1 + u.f) * .10; else w.rotation.y = u.a + Math.sin(t * .6 + u.f) * .12; };
+const crewMove = (w, t) => { const u = w.userData; if (u.k.startsWith('k_')) { const n = u.k; w.rotation.y = u.a + Math.sin(t * .7 + u.f) * (n === 'k_tab2' || n === 'k_desk' ? .05 : .018) + (n === 'k_gun' && Math.sin(t * .9) > .1 ? Math.sin(t * 46) * .004 : 0); w.rotation.x = Math.sin(t * 1.15 + u.f) * (n === 'k_lean' ? .022 : .008); return; } if (u.k === 'pol') { w.rotation.y = u.a + Math.sin(t * 5 + u.f) * .05; w.position.y = u.y + Math.sin(t * 2.3 + u.f) * .012; } else if (u.k === 'top') w.rotation.y = u.a + Math.sin(t * 1.3 + u.f) * .35; else if (u.k === 'reach') w.rotation.y = u.a + Math.sin(t * 1.1 + u.f) * .10; else w.rotation.y = u.a + Math.sin(t * .6 + u.f) * .12; };
 const CUT = { certs: .4 }, clock = () => st === 'certs' ? certT : st === 'podium' ? finT : st === 'end' ? endT : -1, inside = () => PAV[st] && clock() >= CUT[st] ? st : '';
 let wasIn = ''; const roomNow = () => st === 'parked' || st === 'parking' || st === 'leaving' ? ROOMS[G] : st === 'end' ? CONTACT : PAV[st] || null;
 const cw = new V3(); function mediaTick() { // the crew keep working
-  const r = roomNow(); if (!r) return; const t = U.t.value, q = r.sc || 1;
+  const r = roomNow(); if (!r) return; const t = U.t.value, q = r.sc || 1; if (r.tick) r.tick(t);
   r.crew.forEach(w => { crewMove(w, t); if (w.userData.k === 'pol' && !dry && Math.random() < .25) { cw.set(0, 1.26, .95); w.localToWorld(cw); dust.emit(cw.x, cw.y, cw.z, rr(-.35, .35), rr(-.05, .5), rr(-.35, .35), rr(.5, 1.1), rr(.008, .02) * q); } });
 }
 /* ---------- the car ---------- */
@@ -312,7 +312,7 @@ const comp = new EffectComposer(R, RT), rp = new RenderPass(world, cam), bloom =
 const fin = new ShaderPass({ uniforms: { tDiffuse: { value: null }, v: { value: 0 }, dark: { value: 0 }, t: U.t, vis: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 u;uniform sampler2D tDiffuse;uniform float v,dark,t,vis;void main(){vec2 d=u-.5;vec3 c=vec3(0.);float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5);float m=smoothstep(.12,.7,length(d))*v;if(m<.002)c=texture2D(tDiffuse,u).rgb;else{for(int i=0;i<8;i++){float f=(float(i)+j)/8.;c+=texture2D(tDiffuse,u-d*f*m*.11).rgb;}c/=8.;}
   c*=1.-smoothstep(.35,.95,length(d))*.42;float l=dot(c,vec3(.3,.6,.1));c=mix(vec3(l),c,1.06);c=.18*pow(max(c,0.)/.18,vec3(1.07));c*=mix(vec3(.955,.985,1.05),vec3(1.035,1.,.955),smoothstep(.03,.9,l));
   float e=vis*.62;float lid=max(smoothstep(.5-e*.0-.0,.5,0.),0.);float y=abs(u.y-.5)*2.;c*=mix(1.,1.-smoothstep(1.-vis-.03,1.-vis+.03,y),step(.001,vis));
-  c*=1.-dark;c+=(j-.5)*.0035;gl_FragColor=vec4(max(c,0.),1.);}` });
+  c*=1.-dark;c+=(j-.5)*.0035;gl_FragColor=vec4(max(c,0.),max(texture2D(tDiffuse,u).a,dark));}` });
 const QV = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', DEP = 'uniform highp sampler2D dp;uniform vec2 nf;float zAt(vec2 p){float d=texture2D(dp,p).r;return nf.x*nf.y/(nf.y-d*(nf.y-nf.x));}\n';
 const FX = { ao: .85, rad: .5, foc: 5, a: 1, b: 8, max: 3, near: 1.5, rays: 0, on: !TOUCH };
 class Lens extends Pass { // contact shadow in every gap, sun shafts, and a camera focus, all read from the depth of the picture
@@ -333,7 +333,7 @@ void main(){float z=zAt(u);vec4 c0=texture2D(tDiffuse,u);vec3 c=c0.rgb;
 if(on>.5){float k=coc(z);if(k>.35){vec3 s=c;float w=1.;for(int i=0;i<18;i++){float fi=float(i)+.5,a=fi*2.39996,r=sqrt(fi/18.)*k;vec2 p=u+vec2(cos(a),sin(a))*r*px;float zz=zAt(p),kk=coc(zz);float m=zz>z-.02*z?1.:smoothstep(r*.6,r+.4,kk);vec3 q=min(texture2D(tDiffuse,p).rgb,vec3(5.));float h=1.+.35*max(q.r+q.g+q.b-3.,0.);s+=q*m*h;w+=m*h;}c=mix(c,s/w,smoothstep(.35,1.1,k));}}
 float o=0.,w=0.;for(int i=0;i<4;i++)for(int j=0;j<4;j++){vec2 t=texture2D(tA,u+(vec2(float(i),float(j))-1.5)*pa).rg;float m=max(0.,1.-abs(t.y-z)/(.04*z+.02))+1e-4;o+=t.x*m;w+=m;}o/=w;
 float l=dot(c,vec3(.3,.6,.1));float q=mix(1.,o,ao*(1.-smoothstep(.9,2.6,l))*smoothstep(.42,.97,c0.a));c*=pow(vec3(q),vec3(1.,1.10,1.16));
-c+=texture2D(tG,u).rgb*vec3(1.,.74,.48);gl_FragColor=vec4(c,1.);}` });
+c+=texture2D(tG,u).rgb*vec3(1.,.74,.48);gl_FragColor=vec4(c,1.-max(0.,clamp((1.-c0.a)/16.,0.,1.)-.04)/.96);}` });
     this.q = new FullScreenQuad(this.mA);
   }
   setSize(w, h) { this.A.setSize(Math.max(8, w >> 1), Math.max(8, h >> 1)); this.G.setSize(Math.max(8, w >> 2), Math.max(8, h >> 2)); this.px.value.set(1 / this.A.width, 1 / this.A.height); this.pf.value.set(h / 780 / w, 1 / 780); }
@@ -350,7 +350,8 @@ function focus(dt, sc) { // where the camera is focused at each stop
   const k = snapFx ? 1 : 1 - Math.exp(-5 * dt); ['foc', 'a', 'b', 'max', 'near', 'rad', 'ao', 'rays'].forEach((n, i) => FX[n] = lerp(FX[n], T[i], n === 'foc' ? 1 : k)); snapFx = false; BEAD.setScalar(sc === studio ? 0 : 1.1);
 }
 let snapFx = true;
-comp.addPass(rp); comp.addPass(lens); comp.addPass(bloom); comp.addPass(fin); comp.addPass(new OutputPass()); const fxaa = new ShaderPass(FXAAShader); comp.addPass(fxaa);
+comp.addPass(rp); comp.addPass(lens); comp.addPass(bloom); comp.addPass(fin); comp.addPass(new OutputPass()); const fxaa = new ShaderPass(FXAAShader); fxaa.material.fragmentShader = fxaa.material.fragmentShader.replace(/\}\s*$/, 'gl_FragColor.a=texture2D(tDiffuse,vUv).a;}'); comp.addPass(fxaa);
+Object.assign(bloom.blendMaterial, { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); R.setClearAlpha(1);
 function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(DPR); R.setSize(w, h, false); comp.setPixelRatio(DPR); comp.setSize(w, h); RR.setSize(Math.max(8, w * DPR * refS | 0), Math.max(8, h * DPR * refS | 0)); fxaa.uniforms.resolution.value.set(1 / (w * DPR), 1 / (h * DPR)); cam.aspect = w / h; cam.updateProjectionMatrix(); if (ready) for (const p of [mist, spark, dust, conf]) p.m.uniforms.h.value = h * DPR; }
 addEventListener('resize', size); size();
 function level(n) { lv = clamp(n, 0, LV.length - 1); DPR = Math.min(NAT, LV[lv][0]); refS = LV[lv][1]; if (!TOUCH) FX.on = lv < 4; document.body.classList.toggle('lite', lv > 3); size(); }
@@ -372,12 +373,21 @@ function pane(k) {
   if (k === 'certs') return { c: ROOMC.certs, r: 'From Microsoft, Anthropic, McKinsey, Cisco and others', n: CERTS.length + ' certificates', l: listH(CERTSETS[0]) + listH(CERTSETS[1]), g: listH(CERTSETS[2]) + listH(CERTSETS[3]) };
   if (k === 'podium') return { c: ROOMC.podium, r: '', n: PLACES.podium[0], l: statH(PODIUM[0][0], PODIUM[0][1]) + rowH(PODIUM[1]), g: rowH(PODIUM[2]) + rowH(PODIUM[3]) + rowH(PODIUM[4]) };
   if (k === 'end') return { c: ROOMC.end, r: '', n: PLACES.end[0], l: rowH(['Looking for', PLACES.end[1]]) + rowH(['Outside work', OFFTRACK]), g: rowH(['Email', LINKS.mail]) + rowH(['Phone', LINKS.phone]) + btns([['Send an email', 'mailto:' + LINKS.mail], ['Call', TEL], ['LinkedIn', LINKS.linkedin], ['GitHub', LINKS.github]]) + `<div class="btns two">${CVA}<button id="again">Drive it again</button></div>` };
-  const g = GARAGES[k]; return { c: g.c, r: g.r, n: g.n, l: statH(g.big, g.sub) + rowH(g.p[0]) + rowH(g.p[1]), g: `<video muted loop playsinline autoplay poster="p_${g.m}.jpg${VER}" src="${TEST ? '' : g.m + '.mp4' + VER}" aria-label="${esc(g.n)} on screen"></video>` + rowH(g.p[2]) + rowH(g.p[3]) + btns(g.l) };
+  const g = GARAGES[k]; return { c: g.c, r: g.r, n: g.n, l: statH(g.big, g.sub) + rowH(g.p[0]) + rowH(g.p[1]), g: (VID[k] ? '' : `<video muted loop playsinline autoplay poster="p_${g.m}.jpg${VER}" src="${TEST ? '' : g.m + '.mp4' + VER}" aria-label="${esc(g.n)} on screen"></video>`) + rowH(g.p[2]) + rowH(g.p[3]) + btns(g.l) };
+}
+const VE = $('scr'); let veOn = -1; const vm = new THREE.Matrix4(), v2 = new THREE.Matrix4();
+function screenTick() { // keep the web video exactly behind the glass
+  const r = st === 'parked' || st === 'parking' || st === 'leaving' ? ROOMS[G] : null, s = r && r.vid, id = s ? G : -1;
+  if (id !== veOn) { if (veOn >= 0) ROOMS[veOn].vid.sm.uniforms.on.value = 0; veOn = id; if (s) { VE.poster = 'p_' + GARAGES[G].m + '.jpg' + VER; VE.src = GARAGES[G].m + '.mp4' + VER; VE.setAttribute('aria-label', GARAGES[G].n + ' on screen'); VE.style.display = 'block'; VE.play().catch(() => {}); } else { VE.pause(); VE.style.display = 'none'; } }
+  if (!s) return; const w = innerWidth, h = innerHeight, ew = 960, eh = 540; if (VE.readyState > 1 && VE.currentTime > 0) s.sm.uniforms.on.value = 1;
+  if (w !== s.fw || h !== s.fh) { s.fw = w; s.fh = h; let k = 1; if (w > 700 && w > h) { const card = clamp(w * .24, 270, 400) + clamp(w * .032, 20, 56) + 12, A = w / h, see = 2 * Math.tan(clamp(2 * Math.atan(3 / A / 4.55) * 57.3, 43, 60) / 114.6) * A * s.dist; k = clamp((1 - 2 * card / w) * see / 2 / (s.w + s.b), .72, s.max); } s.g.scale.set(k, k, 1); s.g.position.y = s.bot + (s.h + s.b) * k; if (s.dist > 5) s.g.rotation.x = -Math.atan((1.72 - (w < h ? -.35 : 1.04)) / 4.55); } s.g.updateWorldMatrix(true, false); cam.updateMatrixWorld();
+  vm.set(w / 2, 0, 0, w / 2, 0, -h / 2, 0, h / 2, 0, 0, 1, 0, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse).multiply(s.g.matrixWorld).multiply(v2.set(s.w * 2.012 / ew, 0, 0, -s.w * 1.006, 0, -s.h * 2.012 / eh, 0, s.h * 1.006, 0, 0, 1, .012, 0, 0, 0, 1));
+  const e = vm.elements, k = 1 / e[15]; e[2] = e[6] = e[14] = 0; e[8] = e[9] = e[11] = 0; e[10] = 1; VE.style.transform = `matrix3d(${e.map((q, i) => i === 10 ? 1 : +(q * k).toFixed(9)).join(',')})`;
 }
 let garOn = -1; function garage(i) {
   if (i === garOn) return; garOn = i; const e = $('gar'); if (i === -1) { e.classList.remove('on'); e.querySelector('video')?.pause(); setTimeout(() => { if (garOn === -1) e.innerHTML = ''; }, 260); return; }
   say('gar' + i, ''); const p = pane(i); e.classList.remove('on'); e.scrollTop = 0;
-  e.classList.toggle('out', i === 'podium' || i === 'end'); e.style.setProperty('--c', p.c); e.innerHTML = `<div class="gl"><div class="ttl">${p.r ? `<p>${esc(p.r)}</p>` : ''}<h2>${esc(p.n)}</h2></div><div class="card">${p.l}</div></div><div class="gr"><div class="card">${p.g}</div></div>`; const a = $('again'); if (a) a.onclick = () => go('start');
+  e.classList.toggle('out', i === 'podium' || i === 'end'); e.classList.toggle('vid', !!VID[i]); e.classList.toggle('real', !!VID[i]?.real); e.style.setProperty('--c', p.c); e.innerHTML = `<div class="gl"><div class="ttl">${p.r ? `<p>${esc(p.r)}</p>` : ''}<h2>${esc(p.n)}</h2></div><div class="card">${p.l}</div></div><div class="gr"><div class="card">${p.g}</div></div>`; const a = $('again'); if (a) a.onclick = () => go('start');
   requestAnimationFrame(() => requestAnimationFrame(() => { if (garOn === i) e.classList.add('on'); })); }
 const talk = (k, a, o) => say(k, `<h2>${a[0]}</h2>${a[1] ? `<p>${a[1]}</p>` : ''}`, o);
 let hintNow = ''; const hint = t => { if (t !== hintNow) { hintNow = t; const h = $('hint'); h.style.opacity = 0; setTimeout(() => { h.textContent = t; h.style.opacity = t ? 1 : 0; }, 180); } };
@@ -490,7 +500,7 @@ function camera(dt, fly, dw) {
   const rx = -T.z, rz = T.x, side = -sx * 1.1; px += rx * side; pz += rz * side;
   const pz0 = ease(S, sOfX150 - 10, GS[0] - 40) * (1 - ease(S, GS[10] - 4, GS[10] + 8)); if (pz0 > 0) { px += rx * -1.0 * pz0; pz += rz * -1.0 * pz0; qx += rx * 3.6 * pz0; qz += rz * 3.6 * pz0; qy += .55 * pz0; }
   const tk = ease(S, GS[10] + 6, GS[10] + 22) * (S <= sCert ? 1 : 0); if (tk > 0) { qx = lerp(qx, -46, tk); qy = lerp(qy, 3.4, tk); qz = lerp(qz, 1.6, tk); }
-  const roomView = r => { const A = innerWidth / innerHeight, nar = A < 1, q = r.sc || 1, m = r.grp.matrixWorld; V4.set(sx * .55, 1.72 - sy * .22, -.5).applyMatrix4(m); L4.set(sx * .05, nar ? -.35 : 1.52, -5.05).applyMatrix4(m); inLight.position.set(-2.1, 3.05, -1.5).applyMatrix4(m); inLight.target.position.set(.1, .7, -5.05).applyMatrix4(m); inPow = (q > 1 ? 46 : 17) * Math.pow(q, 1.7); return nar ? 2 * Math.atan(1.95 / A / 4.55) * 57.3 : clamp(2 * Math.atan(3.0 / A / 4.55) * 57.3, 43, 60); };
+  const roomView = r => { inLight.color.setHex(r.real ? 0xf2f6ff : 0xffe2c4); const A = innerWidth / innerHeight, nar = A < 1, q = r.sc || 1, m = r.grp.matrixWorld; V4.set(sx * .55, 1.72 - sy * .22, -.5).applyMatrix4(m); L4.set(sx * .05, nar ? -.35 : r.real ? 1.04 : 1.52, -5.05).applyMatrix4(m); inLight.position.set(-2.1, 3.05, -1.5).applyMatrix4(m); inLight.target.position.set(.1, .7, -5.05).applyMatrix4(m); inPow = (q > 1 ? 46 : r.real ? 15 : 17) * Math.pow(q, 1.7); return nar ? 2 * Math.atan(1.95 / A / 4.55) * 57.3 : clamp(2 * Math.atan(3.0 / A / 4.55) * 57.3, 43, 60); };
   const inRoom = (r, a = 1) => { const f = roomView(r); px = lerp(px, V4.x, a); py = lerp(py, V4.y, a); pz = lerp(pz, V4.z, a); qx = lerp(qx, L4.x, a); qy = lerp(qy, L4.y, a); qz = lerp(qz, L4.z, a); fov = lerp(fov, f, a); }; let inPow = 0;
   
   if (dw < 150) { const a = ease(150 - dw, 0, 110); py -= .55 * a; }
@@ -525,7 +535,7 @@ function light2(sc, y) {
   sun.shadow.needsUpdate = cut || !(up || shut) && (!still || fno % 6 === 1);
   inLight.shadow.needsUpdate = cut || inLight.intensity > .4 && (!still || fno % 2 === 0);
   const r = roomNow(); if (castG !== r) { castG = r; ROOMS.forEach(q => setCast(q, q === r)); inLight.shadow.needsUpdate = true; }
-  if (cut || !shut && (up ? fno % 8 === 0 : v > 5 || st === 'end' || st === 'podium' ? !still || fno % 3 === 0 : fno % 2)) mirror(sc, y);
+  if (cut || r && r.real && shut && fno % 2 || !shut && (up ? fno % 8 === 0 : v > 5 || st === 'end' || st === 'podium' ? !still || fno % 3 === 0 : fno % 2)) mirror(sc, y);
 }
 const setCast = (q, on) => { if (!q.cast) { q.cast = []; q.grp.traverse(o => { if (o.isMesh && o.castShadow) q.cast.push(o); }); } for (const o of q.cast) o.castShadow = on; };
 function frame(dt) {
@@ -534,7 +544,7 @@ function frame(dt) {
   if (sc === world) document.body.classList.remove('first');
   if (sc === world) { const P = car.g.position; y = P.y + .02; sun.target.position.set(st === 'end' ? cam.position.x : P.x, P.y, st === 'end' ? cam.position.z : P.z); sun.position.copy(sun.target.position).addScaledVector(SUN, 110); }
   { const t = st === 'drive' && S > sPitEnd && S < sLand ? 0 : 1; SUNG.value = snapCam ? t : damp(SUNG.value, t, 1.5, dt); sun.intensity = lerp(2.1, 3.3, SUNG.value); }
-  if (snapCam || sc !== frame.sc) snapFx = true; frame.sc = sc; focus(dt, sc); if (dry) return; R.info.reset(); rp.scene = sc; light2(sc, y); bloom.strength = sc === studio ? (intro < .62 ? .05 : .30) : roomNow() && st !== 'leaving' ? .10 : lerp(.16, .36, SUNG.value); comp.render(dt);
+  if (snapCam || sc !== frame.sc) snapFx = true; frame.sc = sc; focus(dt, sc); if (dry) return; screenTick(); R.info.reset(); rp.scene = sc; light2(sc, y); bloom.strength = sc === studio ? (intro < .62 ? .05 : .30) : roomNow() && st !== 'leaving' ? .10 : lerp(.16, .36, SUNG.value); comp.render(dt);
 }
 /* ---------- loop, with quality that follows the machine ---------- */
 let t0L = 0, good = 0; const bad = {}, FT = []; let settled = false;
@@ -557,7 +567,7 @@ $('load').classList.add('gone'); if (!TEST) requestAnimationFrame(t => { last = 
 
 /* ================= everything below is built while the opening is already on screen ================= */
 await Y(1);
-let WB; try { const r = await pWorld; WB = r[1]; Object.assign(W, own(r, 'b')); await Promise.all(wait); } catch (e) { failed = true; throw e; }
+let WB; try { const r = await pWorld; WB = r[1]; Object.assign(W, own(r, 'b')); Object.assign(W, own(await pGar, 'g')); await Promise.all(wait); } catch (e) { failed = true; throw e; }
 BUF = WB; const TRK = W.trk, TER = W.ter; await Y();
 
 {
@@ -704,7 +714,50 @@ function makeRoom(col, i, open) {
   const crew = W.place[i].map(([k, x, y, z, a], q) => { const w = worker(k, suit); w.position.set(x, z, -y); w.rotation.y = -a * Math.PI / 180; Object.assign(w.userData, { a: w.rotation.y, y: z, f: q * 1.7 }); hero.add(w); return w; });
   grp.add(hero); world.add(grp); return { grp, hero, crew, col };
 }
-const ROOMS = []; for (let i = 0; i < GARAGES.length; i++) { const r = makeRoom(GARAGES[i].c, i); r.grp.position.x = gx(i); r.grp.userData.x = gx(i); sets.push(r.grp); ROOMS.push(r); await Y(); }
+/* a glass screen in the middle of a garage: the crew work on it while the project video plays inside.
+   The video is a normal web video behind the 3D picture; the screen is a window onto it, so it stays sharp and the crew can stand in front. */
+const VID = { 6: { real: 1, sw: 3.12, bot: .84, z: -.96, dist: 5.51 } };
+const rrect = (q, w, h, r) => { q.moveTo(-w + r, -h); q.lineTo(w - r, -h); q.absarc(w - r, -h + r, r, -Math.PI / 2, 0); q.lineTo(w, h - r); q.absarc(w - r, h - r, r, 0, Math.PI / 2); q.lineTo(-w + r, h); q.absarc(-w + r, h - r, r, Math.PI / 2, Math.PI); q.lineTo(-w, -h + r); q.absarc(-w + r, -h + r, r, Math.PI, Math.PI * 1.5); return q; };
+function glassScreen(r, i, o) {
+  const w = o.sw / 2, h = w * 9 / 16, b = .10, g = new THREE.Group(), base = new THREE.Color(r.col), disc = std({ color: r.col }); if (!o.real) { disc.copy(r.hero.children[0].material); disc.vertexColors = false; } g.position.set(0, o.bot + h + b, o.z); const add = (geo, m, y = 0, z = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(0, y, z); g.add(q); return q; };
+  const fs = rrect(new THREE.Shape(), w + b, h + b, .155); fs.holes.push(rrect(new THREE.Path(), w, h, .095));
+  // the same glass as the cards: tinted, see-through, light along the top edge
+  const fr = add(new THREE.ExtrudeGeometry(fs, { depth: .05, bevelEnabled: true, bevelSize: .010, bevelThickness: .012, bevelSegments: 4, curveSegments: 24 }), new THREE.ShaderMaterial({ transparent: true, depthWrite: true, uniforms: { c: { value: base }, H: { value: new THREE.Vector4(w + b, h + b, .155, b) } }, vertexShader: 'varying vec3 p,n;void main(){p=position;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 p,n;uniform vec3 c;uniform vec4 H;void main(){vec2 q=abs(p.xy)-H.xy+H.z;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-H.z;float w=fwidth(d)+.0015,o=smoothstep(-.012-w,-.004,d),i=smoothstep(-H.w+.012+w,-H.w+.004,d),t=smoothstep(-1.,1.,p.y/H.y*.8-p.x/H.x*.45);vec3 k=mix(c*.34+vec3(.012,.012,.022),vec3(1.),.05+.13*t);float s=1.-smoothstep(.3,.9,abs(n.z));k=mix(k,vec3(1.),(o*(.34+.5*t)+i*.18)*.9);k=mix(k,c*1.1+vec3(.25),s*.5);gl_FragColor=vec4(k,${o.real ? '1.+0.' : '.66+.3'}*max(o,i));}` })); fr.castShadow = true; fr.renderOrder = 3;
+  const back = add(new THREE.ShapeGeometry(rrect(new THREE.Shape(), w + .01, h + .01, .1), 20), std({ color: base.clone().multiplyScalar(.35), roughness: .5, side: 2 }), 0, -.012); back.castShadow = true;
+  const sg = new THREE.ShapeGeometry(rrect(new THREE.Shape(), w + .004, h + .004, .097), 20), P = sg.attributes.position, uv = sg.attributes.uv; for (let k = 0; k < P.count; k++) uv.setXY(k, P.getX(k) / w / 2 + .5, P.getY(k) / h / 2 + .5);
+  const pt = TL.load('p_' + GARAGES[i].m + '.jpg' + VER); pt.colorSpace = THREE.SRGBColorSpace; const sm = new THREE.ShaderMaterial({ blending: THREE.NoBlending, uniforms: { m: { value: pt }, on: { value: 0 } }, vertexShader: QV.replace('gl_Position=vec4(position.xy,0.,1.);', 'gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);'), fragmentShader: 'varying vec2 u;uniform sampler2D m;uniform float on;void main(){float s=smoothstep(.16,0.,abs(u.x*.9+u.y*.42-.36))*.010+smoothstep(.05,0.,abs(u.x*.9+u.y*.42-.56))*.008;gl_FragColor=on>.5?vec4(vec3(s),-15.):vec4(texture2D(m,u).rgb*1.15,1.);}' }); add(sg, sm, 0, .012); if (o.real) { const q = add(sg, new THREE.MeshBasicMaterial({ map: pt, color: C(.9, .9, .9), fog: false }), 0, .014); q.layers.set(RL); g.children.forEach(k => k.layers.enable(RL)); q.layers.set(RL); sm.userData = q; }
+  if (!o.real) { const steel = std({ color: base.clone().lerp(new THREE.Color(.75, .85, 1.1), .62), roughness: .38, metalness: 0 }); for (const x of [-.55, .55]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.042, .042, o.bot + .5, 24), steel), f = new THREE.Mesh(new THREE.CylinderGeometry(.16, .19, .05, 36), steel); p.position.set(x, (o.bot + .5) / 2 + .16, o.z - .07); f.position.set(x, .185, o.z - .07); for (const q of [p, f]) { q.castShadow = q.receiveShadow = true; r.hero.add(q); } } }
+  if (!o.real) { const names = W['hero' + i].map(e => e.m); r.hero.children.slice(0, names.length).forEach((q, k) => { if (o.drop.includes(names[k])) q.visible = q.castShadow = false; }); r.hero.children.filter(q => q.isMesh && !q.visible).forEach(q => r.hero.remove(q));
+  o.crew.forEach(([x, y, z, a, box], k) => { const c = r.crew[k]; c.position.x = x; if (y != null) c.position.y = y; c.position.z = z; c.rotation.y = -a * Math.PI / 180; c.userData.a = c.rotation.y; c.userData.y = c.position.y; if (box) { const q = new THREE.Mesh(new RoundedBoxGeometry(.50, box, .46, 5, .05), disc); q.position.set(x, .16 + box / 2, z); q.castShadow = q.receiveShadow = true; r.hero.add(q); } }); }
+  r.hero.add(g); r.vid = { g, w, h, b, bot: o.bot, sm, dist: o.dist || 4.86, max: o.real ? .97 : 1.16 };
+}
+/* a working race garage: modelled at real size, its light ray traced beforehand and stored in three pictures */
+const GEXP = 1.06;
+function traces(w, h) { // the monitors: moving lines only, no words or numbers
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const W4 = w / 4, H2 = h / 2, col = ['#7fc4ff', '#ffffff', '#ffb547', '#66e0a3'];
+  const draw = s => { x.fillStyle = '#0a1226'; x.fillRect(0, 0, w, h); for (let k = 0; k < 8; k++) { const ox = k % 4 * W4, oy = (k >> 2) * H2; x.save(); x.beginPath(); x.rect(ox + 1, oy + 1, W4 - 2, H2 - 2); x.clip(); x.fillStyle = k % 3 ? '#0c1730' : '#10204a'; x.fillRect(ox, oy, W4, H2); x.strokeStyle = 'rgba(140,170,230,.16)'; x.lineWidth = 1; for (let q = 1; q < 6; q++) { x.beginPath(); x.moveTo(ox, oy + q * H2 / 6); x.lineTo(ox + W4, oy + q * H2 / 6); x.stroke(); }
+    if (k % 4 === 3) { for (let q = 0; q < 9; q++) { const v = (.35 + .3 * Math.sin(s * .9 + q * 1.3 + k) + .2 * Math.sin(s * 2.1 + q * 2.7)) * H2 * .8; x.fillStyle = col[q % 2]; x.fillRect(ox + W4 * (.08 + q * .096), oy + H2 * .92 - v, W4 * .06, v); } }
+    else for (let l = 0; l < 3; l++) { x.strokeStyle = col[(l + k) % 4]; x.lineWidth = 2.4; x.beginPath(); for (let q = 0; q <= 60; q++) { const u = q / 60 * 9 + s * (1 + k * .13), y = Math.sin(u * 1.1 + l * 2 + k) * .5 + Math.sin(u * 2.7 + l) * .3 + Math.sin(u * 6.1 + k * 3) * .12; x[q ? 'lineTo' : 'moveTo'](ox + W4 * q / 60, oy + H2 * (.24 + l * .27 + y * .13)); } x.stroke(); } x.restore(); } t.needsUpdate = true; };
+  draw(0); return { t, draw };
+}
+function realGarage(r, i) {
+  r.grp.clear(); r.hero = new THREE.Group(); r.hero.position.set(0, .02, -5.05); r.grp.add(r.hero); r.real = 1; const base = new THREE.Color(r.col), suit = shade6(base).multiplyScalar(.72), g = new THREE.Group(); g.scale.setScalar(.6); g.position.set(0, .016, -5.05); r.grp.add(g);
+  { const sh = new THREE.Shape([[-3.6, 0], [3.6, 0], [3.6, 3.36], [-3.6, 3.36]].map(q => new THREE.Vector2(...q))); sh.holes.push(new THREE.Path([[-3.42, .001], [3.42, .001], [3.42, 3.21], [-3.42, 3.21]].map(q => new THREE.Vector2(...q)))); const f = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .05, bevelEnabled: false }).translate(0, 0, -.44), std({ color: base.clone().multiplyScalar(.55), roughness: .5 })); f.receiveShadow = true; f.layers.enable(RL); r.grp.add(f); }
+  const GE = {}, bright = { e_tube: 9, e_soft: 3.6, e_rim: 2.6 }, tint = { e_tube: [1, .97, .92], e_soft: [.97, .98, 1], e_rim: [.55, .75, 1] }, LMx = { floor: tGF, shell: tGS, kit: tGK }, tr = traces(1024, 448), tmp = new THREE.Scene(), eg = new THREE.Group(); tmp.background = C(.26, .23, .21); eg.position.y = -1.2; tmp.add(eg);
+  for (const e of W.g) { const q = geo(e); q.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(e.b, e.uv, e.nv * 2), 2, true)); GE[e.m] = q; const m = bright[e.m] ? new THREE.MeshBasicMaterial({ color: C(...tint[e.m].map(v => v * bright[e.m])), fog: false }) : new THREE.MeshBasicMaterial({ map: LMx[e.m] || tr.t, color: C(GEXP, GEXP, GEXP), fog: false }); eg.add(new THREE.Mesh(q, m)); }
+  { const d = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 2.9), new THREE.MeshBasicMaterial({ color: C(.8, .82, .86), side: 2 })); d.position.set(0, 3.06, -1.6); eg.add(d); }
+  const pm = new THREE.PMREMGenerator(R), env = pm.fromScene(tmp, .012, .1, 60).texture; pm.dispose();
+  const lit = (map, o) => std({ color: 0, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: GEXP, envMap: env, envMapIntensity: 1, roughness: .34, metalness: 0, fog: false, ...o });
+  const fl = lit(tGF, { roughness: .9, envMapIntensity: 0 }); fl.onBeforeCompile = s => { Object.assign(s.uniforms, { uRe: U.refl, uRM: U.reflM }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying vec4 vR;uniform mat4 uRM;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;vR=uRM*vec4(vW,1.);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying vec4 vR;uniform sampler2D uRe;').replace('#include <opaque_fragment>', `{vec3 vd=normalize(cameraPosition-vW);float fr=.055+.75*pow(1.-max(vd.y,0.),4.);vec2 b=vR.xy/vR.w;vec3 rc=vec3(0.);float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2)))*43758.5);for(int i=0;i<12;i++){float f=float(i)+j;vec2 q=vec2(cos(f*2.4),sin(f*2.4)*2.4)*sqrt(f/12.)*.0085;rc+=min(texture2D(uRe,b+q).rgb,vec3(6.));}outgoingLight=mix(totalEmissiveRadiance,rc/12.,clamp(fr,0.,.8));}\n#include <opaque_fragment>`); }; fl.customProgramCacheKey = () => 'gfl';
+  for (const e of W.g) { const q = GE[e.m], m = e.m === 'floor' ? fl : e.m === 'shell' ? lit(tGS, { roughness: .42, envMapIntensity: .55 }) : e.m === 'kit' ? lit(tGK, { roughness: .30, envMapIntensity: .75 }) : e.m === 'scr' ? new THREE.MeshBasicMaterial({ map: tr.t, color: C(1.25, 1.25, 1.25), fog: false }) : new THREE.MeshBasicMaterial({ color: C(...tint[e.m].map(v => v * bright[e.m])), fog: false }), o = new THREE.Mesh(q, m); o.receiveShadow = e.m !== 'floor'; if (e.m !== 'floor') o.layers.enable(RL); g.add(o); }
+  // your car, dry and clean, lit by this room
+  const MC = {}, mg = (n, c) => { const k = n + (c ? c.getHexString() : ''); if (MC[k]) return MC[k]; const m = mat(n).clone(); m.envMap = env; m.envMapIntensity = 1; if (c) m.color.copy(c); return MC[k] = m; }, pk = (n, skip = []) => { const p = pack(n, { refl: true, cast: true, map: mg }); p.children.filter((q, k) => skip.includes(W[n][k].m)).forEach(q => p.remove(q)); return p; };
+  const cr = new THREE.Group(); cr.add(pk('car', ['rain'])); const sw = pk('sw', ['sleeve', 'suitb']); sw.position.set(.36, .60, 0); cr.add(sw); [[1.62, .80, 'wf', .352], [1.62, -.80, 'wf', .352], [-1.72, .765, 'wr', .36], [-1.72, -.765, 'wr', .36]].forEach(([x, y, n, q]) => { const m = pk(n); if (y < 0) m.rotation.y = Math.PI; m.position.set(x, q, -y); cr.add(m); }); cr.rotation.y = -Math.PI / 3; cr.position.set(0, 0, .12); g.add(cr);
+  r.crew = W.crewAt.map(([k, x, z, a], q) => { const w = new THREE.Group(); for (const e of W['w_k_' + k]) { const o = new THREE.Mesh(GC[e.k] ||= geo(e), mg(e.m, e.m === 'team0' || e.m === 'capacc' ? suit : null)); o.castShadow = o.receiveShadow = true; o.layers.enable(RL); w.add(o); } w.position.set(x, 0, z); w.rotation.y = a * Math.PI / 180; Object.assign(w.userData, { k: 'k_' + k, a: w.rotation.y, y: 0, f: q * 1.7 }); g.add(w); return w; });
+  let last = 0; r.tick = t => { if (t - last > .12) { last = t; tr.draw(t); } };
+}
+const ROOMS = []; for (let i = 0; i < GARAGES.length; i++) { const r = makeRoom(GARAGES[i].c, i); r.grp.position.x = gx(i); r.grp.userData.x = gx(i); sets.push(r.grp); ROOMS.push(r); if (VID[i]) { if (VID[i].real) realGarage(r, i); glassScreen(r, i, VID[i]); } await Y(); }
 // three more rooms outside the garages, each facing back towards the car
 await Y();
 const PAV = Object.fromEntries([['certs', 11, ROOMC.certs, -46, -2.3, 1.6]].map(([k, i, c, x, z, sc]) => { const r = makeRoom(c, i, true); r.grp.rotation.y = Math.PI / 2; r.grp.scale.setScalar(sc); r.grp.position.set(x, 0, z); r.grp.visible = k === 'certs'; r.grp.updateMatrixWorld(true); r.sc = sc; return [k, r]; }));
