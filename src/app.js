@@ -643,8 +643,8 @@ function light2(sc, y) {
   sun.shadow.needsUpdate = cut || !(up || shut) && (!still || fno % 6 === 1);
   const open = st === 'drive' && S > sPitEnd + 30 && S < sFin - 90 && !light2.full;
   inLight.shadow.needsUpdate = cut || inLight.intensity > .4 && (!still || fno % 2 === 0);
-  const r = roomNow(); if (castG !== r) { castG = r; ROOMS.forEach(q => setCast(q, q === r)); inLight.shadow.needsUpdate = true; }
-  if (!open)  if (cut || r && r.real && shut && fno % 2 || !shut && (up ? fno % 8 === 0 : v > 5 || st === 'end' || st === 'podium' ? !still || fno % 3 === 0 : fno % 2)) mirror(sc, y);
+  const r = roomNow(); if (castG !== r || !light2.set) { light2.set = ready; castG = r; ROOMS.forEach(q => setCast(q, q === r)); inLight.shadow.needsUpdate = true; }
+  if (!open)  if (cut || r && r.real && shut && fno % 2 || !shut && (up ? fno % 8 === 0 : v > 5 || st === 'end' || st === 'podium' ? !still || fno % 3 === 0 : fno % 2)) if (cut || st !== 'drive' || fno % 4 === 0) mirror(sc, y);
 }
 const setCast = (q, on) => { if (!q.cast) { q.cast = []; q.grp.traverse(o => { if (o.isMesh && o.castShadow) q.cast.push(o); }); } for (const o of q.cast) o.castShadow = on; };
 function frame(dt) {
@@ -945,9 +945,9 @@ await Y();
 for (let k = 0; k < 11; k++) for (const e of W['i_BM' + k]) if (e.m === 'white' && GC[e.k]) { const g = GC[e.k], p = g.attributes.position, ix = g.index, out = []; for (let i = 0; i < ix.count; i += 3) { const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; if (!t.every(v => Math.abs(p.getX(v)) > .127)) out.push(...t); } g.setIndex(out); }
 await Y();
 { // the pit building closed on every side, from the ground up to the roof
-  const wm = std({ color: C(.40, .41, .42), roughness: .72, normalMap: con, normalScale: N2(.15) }), gm = std({ color: C(.035, .05, .065), roughness: .12, metalness: .3 }), tm = std({ color: C(.10, .105, .115), roughness: .6 }), dm = std({ color: C(.16, .17, .18), roughness: .55 }), add = (g, m, x, y, z) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; o.layers.enable(RL); world.add(o); return o; }, bx = (w, h, d, x, y, z, m = wm) => add(new THREE.BoxGeometry(w, h, d), m, x, y, z);
+  const wm = std({ color: C(.40, .41, .42), roughness: .72, normalMap: con, normalScale: N2(.15) }), gm = std({ color: C(.035, .05, .065), roughness: .12, metalness: .3 }), tm = std({ color: C(.10, .105, .115), roughness: .6 }), dm = std({ color: C(.16, .17, .18), roughness: .55 }), PB = [], add = (g, m, x, y, z) => { PB.push([g.translate(x, y, z), m]); }, bx = (w, h, d, x, y, z, m = wm) => add(new THREE.BoxGeometry(w, h, d), m, x, y, z);
   for (const [x, s] of [[80.75, 1], [-1.95, -1]]) { const sh = new THREE.Shape(); [[11.1, -.3], [-.55, -.3], [-.55, 11.0], [11.1, 9.78]].forEach((p, i) => i ? sh.lineTo(...p) : sh.moveTo(...p)); add(new THREE.ExtrudeGeometry(sh, { depth: .4, bevelEnabled: false }).rotateY(Math.PI / 2), wm, x - .2, 0, 0); const f = x + s * .24; bx(.12, .32, 11.7, f, 3.95, -5.27, tm); bx(.12, .22, 11.7, f, 8.75, -5.27, tm); bx(.08, 1.7, 9.6, f, 6.5, -5.4, gm); for (let k = 0; k < 6; k++) bx(.12, 1.7, .12, f + s * .02, 6.5, -10.2 + k * 1.92, tm); bx(.08, 2.3, 1.2, f, 1.15, -8.2, dm); bx(.08, 1.1, 4.2, f, 2.2, -3.6, gm); }
-  bx(82.7, 10.0, .4, 39.4, 4.7, -11.15); for (const y of [1.95, 6.5]) { bx(79, 1.5, .1, 39.4, y, -11.4, gm); for (let k = 0; k < 27; k++) bx(.16, 1.5, .14, k * 3.04, y, -11.42, tm); } bx(82.8, .32, .14, 39.4, 3.95, -11.4, tm); }
+  bx(82.7, 10.0, .4, 39.4, 4.7, -11.15); for (const y of [1.95, 6.5]) { bx(79, 1.5, .1, 39.4, y, -11.4, gm); for (let k = 0; k < 27; k++) bx(.16, 1.5, .14, k * 3.04, y, -11.42, tm); } bx(82.8, .32, .14, 39.4, 3.95, -11.4, tm); mergeM(PB).forEach(o => { o.castShadow = o.material === wm; o.layers.enable(RL); world.add(o); });  }
 // roller doors, one per garage
 const ribs = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'); for (let y = 0; y < 256; y++) { const v = 150 + 70 * Math.sin(y / 256 * Math.PI * 2 * 16); x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(0, y, 4, 1); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = 1000; return t; })();
 await Y();
@@ -1125,7 +1125,7 @@ function poseBlocks() { for (const b of blocks) if (b.mesh) { b.mesh.position.co
 
 await Y();
 const ARM = await pArm; const car = makeCar(); world.add(car.g); { const sh = car.show; car.show = (a, b) => { car.msg = b === 'km/h' ? null : [a, b]; sh(a, b); }; } car.ob = makeOnboard(car.body, (() => { const L = []; car.body.traverse(o => { if (!o.isMesh) return; const n = o.material.name; if (n === 'ecm') L.push([o, (x, y) => x > -1.3 && y > .6]); else if (n === 'black') L.push([o, (x, y, z) => x > -.6 && x < .2 && y > .72 && z < .25]); }); return [L, car.sw, car.tor]; })());
-const tail = new THREE.PointLight(0xff2010, 0, 9, 2); tail.position.set(-2.8, .4, 0); car.g.add(tail);
+const tail = new THREE.PointLight(0xff2010, 0, 9, 2); tail.position.set(-2.8, .4, 0); tail.layers.enable(RL); inLight.layers.enable(RL); car.g.add(tail);
 
 await Y();
 /* ---------- GPU particles: born on the CPU, moved entirely in the vertex shader ---------- */
