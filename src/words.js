@@ -5,8 +5,16 @@ export const INTRO = [
   [0.44, 0.60, "Now at Masters’ Union", "PGP in Applied AI and Agentic Systems. Vice President of Prod Man, the Product Management Club."],
   [0.66, 0.90, "Eleven projects ahead", "I’m looking for AI consulting and AI product management roles. Each garage shows one project and what came of it."],
 ];
+// One banner in the crowd for each start light: who I am and how I work, in two short lines
+export const BANNERS = [
+  ["I started out in", "network operations"],
+  ["I ask people first,", "then I build"],
+  ["Start small, prove it,", "then scale it"],
+  ["AI suggests.", "People decide."],
+  ["Off duty: Formula One", "and startup news"],
+];
 export const HINTS = {
-  scroll: "Scroll to start", hold: "Hold the mouse to drive. Let go to stop. Move it to steer.",
+  scroll: "Scroll to start", skip: "Hold to skip", hold: "Hold the mouse to drive. Let go to stop. Move it to steer.",
   touch: "Press and hold to drive. Let go to stop. Slide to steer.",
   pit: "Let go to stop at this garage.", next: "Hold for the next project", toCerts: "Hold to see my certificates", toSkills: "Hold to see my skills", toTalk: "Hold to get in touch",
 };

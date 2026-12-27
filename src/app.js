@@ -89,8 +89,8 @@ async function unpack(url, on) { // packed 3D data: differences between neighbou
   }
   return [J, out];
 }
-const TL = new THREE.TextureLoader(), wait = [];
-const tex = (n, srgb, ext = 'jpg') => { let ok; wait.push(new Promise(r => ok = r)); const t = TL.load(n + '.' + ext + VER, () => ok(), undefined, () => ok()); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+const TL = new THREE.TextureLoader(), IL = new THREE.ImageLoader(), wait = [];
+const tex = (n, srgb, ext = 'jpg') => { let ok; wait.push(new Promise(r => ok = r)); const t = new THREE.Texture(), go = k => IL.load(n + '.' + ext + VER + (k ? (VER ? '&' : '?') + 'r=' + k : ''), im => { t.image = im; t.needsUpdate = true; ok(); }, undefined, () => { if (k < 5) return setTimeout(go, 500 * (k + 1), k + 1); const c = document.createElement('canvas'); c.width = c.height = 2; const x = c.getContext('2d'); x.fillStyle = /N$/.test(n) ? '#8080ff' : '#a9acb2'; x.fillRect(0, 0, 2, 2); t.image = c; t.needsUpdate = true; ok(); }); go(0); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
 const own = ([J, B], id) => { for (const k in J) if (Array.isArray(J[k])) for (const e of J[k]) if (e && e.nv) { e.b = B; e.k = id + e.p; } return J; };
 const SZ = OPEN_BYTES, step1 = n => { got += n; bar(Math.min(.86, got / SZ * .86)); };
 const pOpen = unpack('open.bin', step1), pDriver = unpack('driver.bin', step1); pDriver.catch(() => {});
@@ -98,9 +98,9 @@ const tFl = tex('flakeN'), tF = tex('fabricN'), tK = tex('carbon', 1), tKN = tex
 let W, BUF;
 try { [W] = await Promise.all([pOpen.then(r => own(r, 'a')), ...wait, Promise.all([document.fonts.load('600 40px Onest'), document.fonts.load('400 40px Onest')]).catch(() => 0)]); }
 catch (e) { $('lt').textContent = 'The connection dropped. Refresh to try again.'; throw e; }
-const n1 = wait.length, tA = tex('asphalt'), tAN = tex('asphaltN'), tG = tex('grass', 1), tBr = tex('brick', 1), tBrN = tex('brickN'), tBrR = tex('brickR'), tC2 = tex('conc2', 1), tC2N = tex('conc2N'), tLf = tex('leaf', 1, 'webp'), tGF = tex('g_floor', 1, 'webp'), tGS = tex('g_shell', 1, 'webp'), tGK = tex('g_kit', 1, 'webp');
+const n1 = wait.length, tGF = tex('g_floor', 1, 'webp'), tGS = tex('g_shell', 1, 'webp'), tGK = tex('g_kit', 1, 'webp'), tA = tex('asphalt', 0, 'webp'), tAN = tex('asphaltN'), tG = tex('grass', 1, 'webp'), tBr = tex('brick', 1, 'webp'), tBrN = tex('brickN'), tBrR = tex('brickR', 0, 'webp'), tC2 = tex('conc2', 1, 'webp'), tC2N = tex('conc2N'), tLf = tex('leaf', 1, 'webp');
 const WSZ = WORLD_BYTES; let got2 = 0; const pDrv = pDriver.then(r => r, e => { $('lt').textContent = 'The connection dropped. Refresh to try again.'; throw e; });
-const pWorld = pDrv.then(() => unpack('world.bin', n => { got2 += n; pct = Math.min(60, got2 / WSZ * 60 | 0); })); pWorld.catch(() => {}); const pGar = pWorld.then(() => unpack('garage.bin', () => {})); pGar.catch(() => {});
+const pWorld = pDrv.then(() => unpack('world.bin', n => { got2 += n; pct = Math.min(60, got2 / WSZ * 60 | 0); })); pWorld.catch(() => {}); const pGar = pDrv.then(() => unpack('garage.bin', () => {})); pGar.catch(() => {});
 const f32 = (o, n) => new Float32Array(BUF, o, n);
 function geo(e) { const BUF = e.b;
   const g = new THREE.BufferGeometry(), n = e.nv; let p;
@@ -378,7 +378,7 @@ function pane(k) {
 const VE = $('scr'); let veOn = -1; const vm = new THREE.Matrix4(), v2 = new THREE.Matrix4();
 function screenTick() { // keep the web video exactly behind the glass
   const r = st === 'parked' || st === 'parking' || st === 'leaving' ? ROOMS[G] : null, s = r && r.vid, id = s ? G : -1;
-  if (id !== veOn) { if (veOn >= 0) ROOMS[veOn].vid.sm.uniforms.on.value = 0; veOn = id; if (s) { VE.poster = 'p_' + GARAGES[G].m + '.jpg' + VER; VE.src = GARAGES[G].m + '.mp4' + VER; VE.setAttribute('aria-label', GARAGES[G].n + ' on screen'); VE.style.display = 'block'; VE.play().catch(() => {}); } else { VE.pause(); VE.style.display = 'none'; } }
+  if (id !== veOn) { if (veOn >= 0) ROOMS[veOn].vid.sm.uniforms.on.value = 0; veOn = id; if (s) { r.need?.(); VE.poster = 'p_' + GARAGES[G].m + '.jpg' + VER; VE.src = GARAGES[G].m + '.mp4' + VER; VE.setAttribute('aria-label', GARAGES[G].n + ' on screen'); VE.style.display = 'block'; VE.play().catch(() => {}); } else { VE.pause(); VE.style.display = 'none'; } }
   if (!s) return; const w = innerWidth, h = innerHeight, ew = 960, eh = 540; if (VE.readyState > 1 && VE.currentTime > 0) s.sm.uniforms.on.value = 1;
   if (w !== s.fw || h !== s.fh) { s.fw = w; s.fh = h; let k = 1; if (w > 700 && w > h) { const card = clamp(w * .24, 270, 400) + clamp(w * .032, 20, 56) + 12, A = w / h, see = 2 * Math.tan(clamp(2 * Math.atan(3 / A / 4.55) * 57.3, 43, 60) / 114.6) * A * s.dist; k = clamp((1 - 2 * card / w) * see / 2 / (s.w + s.b), .72, s.max); } s.g.scale.set(k, k, 1); s.g.position.y = s.bot + (s.h + s.b) * k; if (s.dist > 5) s.g.rotation.x = -Math.atan((1.72 - (w < h ? -.35 : 1.04)) / 4.55); } s.g.updateWorldMatrix(true, false); cam.updateMatrixWorld();
   vm.set(w / 2, 0, 0, w / 2, 0, -h / 2, 0, h / 2, 0, 0, 1, 0, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse).multiply(s.g.matrixWorld).multiply(v2.set(s.w * 2.012 / ew, 0, 0, -s.w * 1.006, 0, -s.h * 2.012 / eh, 0, s.h * 1.006, 0, 0, 1, .012, 0, 0, 0, 1));
@@ -483,7 +483,7 @@ function stepDrive(dt0) {
   tail.intensity = v < (stepDrive.lv || 0) - .02 ? 12 : 4; stepDrive.lv = v;
   // doors roll up as you come near
   doors.forEach((d, i) => { const near = Math.abs(car.g.position.x - gx(i)) < (st === 'parked' || st === 'parking' ? (i === G ? 99 : 5) : 15) ? .06 : .62; d.userData.k = damp(d.userData.k, near, 3.2, dt0); d.scale.y = d.userData.k; });
-  for (const o of sets) o.visible = Math.abs(car.g.position.x - o.userData.x) < (st === 'parked' ? 5 : 34); for (const o of ROOMS) if (o.body) o.body.visible = Math.abs(car.g.position.x - o.grp.userData.x) < 12;
+  for (const o of sets) o.visible = Math.abs(car.g.position.x - o.userData.x) < (st === 'parked' ? 5 : 34); for (const o of ROOMS) if (o.body) { const q = Math.abs(car.g.position.x - o.grp.userData.x); o.body.visible = q < 9; if (q < 26) o.need?.(); }
   const ins = inside(); for (const k in PAV) PAV[k].grp.visible = ins === k; podium.visible = st === 'podium' || (st === 'end' && endT < 2) || (st === 'drive' && S > sFin - 420); CONTACT.grp.visible = st === 'end' && endT > 1.5; mediaTick(); words(flying, nw, dw, inP); $('spd').style.opacity = st === 'drive' && !flying ? 1 : 0; $('kmh').textContent = Math.round(v * 3.6);
   camera(dt0, flying, dw);
 }
@@ -709,6 +709,7 @@ function makeRoom(col, i, open) {
     const sh = new THREE.Shape([[-3.6, 0], [3.6, 0], [3.6, 3.36], [-3.6, 3.36]].map(q => new THREE.Vector2(...q))), ho = new THREE.Path(), w = 3.32, y0 = .014, y1 = 3.32, R1 = 1.15; ho.moveTo(-w + R1, y0); ho.lineTo(w - R1, y0); ho.absarc(w - R1, y0 + R1, R1, -Math.PI / 2, 0); ho.lineTo(w, y1 - R1); ho.absarc(w - R1, y1 - R1, R1, 0, Math.PI / 2); ho.lineTo(-w + R1, y1); ho.absarc(-w + R1, y1 - R1, R1, Math.PI / 2, Math.PI); ho.lineTo(-w, y0 + R1); ho.absarc(-w + R1, y0 + R1, R1, Math.PI, Math.PI * 1.5); sh.holes.push(ho);
     const f = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .05, bevelEnabled: false, curveSegments: 24 }).translate(0, 0, -.40), std({ color: base.clone().multiplyScalar(.55), roughness: .5 })); f.receiveShadow = true; f.layers.enable(RL); grp.add(f);
   }
+  if (!open && VID[i]?.real) { world.add(grp); return { grp, hero: null, crew: [], col }; }
   const blob = (x, z, w, d, o) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: BLOB, color: base.clone().multiplyScalar(.10), transparent: true, opacity: o, depthWrite: false, fog: false })); q.rotation.x = -Math.PI / 2; q.position.set(x, .024, z); grp.add(q); }; blob(.15, -5.15, 4.6, 4.0, .85); W.place[i].forEach(([k, x, y, z]) => { if (z < .1 && Math.hypot(x, y) > 1.3) blob(x + .05, -5.05 - y - .03, .62, .55, .8); });
   const hero = model('hero' + i); hero.position.set(0, .02, -5.05);
   const crew = W.place[i].map(([k, x, y, z, a], q) => { const w = worker(k, suit); w.position.set(x, z, -y); w.rotation.y = -a * Math.PI / 180; Object.assign(w.userData, { a: w.rotation.y, y: z, f: q * 1.7 }); hero.add(w); return w; });
@@ -725,7 +726,7 @@ function glassScreen(r, i, o) {
   const fr = add(new THREE.ExtrudeGeometry(fs, { depth: .05, bevelEnabled: true, bevelSize: .010, bevelThickness: .012, bevelSegments: 4, curveSegments: 24 }), new THREE.ShaderMaterial({ transparent: true, depthWrite: true, uniforms: { c: { value: base }, H: { value: new THREE.Vector4(w + b, h + b, .155, b) } }, vertexShader: 'varying vec3 p,n;void main(){p=position;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 p,n;uniform vec3 c;uniform vec4 H;void main(){vec2 q=abs(p.xy)-H.xy+H.z;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-H.z;float w=fwidth(d)+.0015,o=smoothstep(-.012-w,-.004,d),i=smoothstep(-H.w+.012+w,-H.w+.004,d),t=smoothstep(-1.,1.,p.y/H.y*.8-p.x/H.x*.45);vec3 k=mix(c*.34+vec3(.012,.012,.022),vec3(1.),.05+.13*t);float s=1.-smoothstep(.3,.9,abs(n.z));k=mix(k,vec3(1.),(o*(.34+.5*t)+i*.18)*.9);k=mix(k,c*1.1+vec3(.25),s*.5);gl_FragColor=vec4(k,${o.real ? '1.+0.' : '.66+.3'}*max(o,i));}` })); fr.castShadow = true; fr.renderOrder = 3;
   const back = add(new THREE.ShapeGeometry(rrect(new THREE.Shape(), w + .01, h + .01, .1), 20), std({ color: base.clone().multiplyScalar(.35), roughness: .5, side: 2 }), 0, -.012); back.castShadow = true;
   const sg = new THREE.ShapeGeometry(rrect(new THREE.Shape(), w + .004, h + .004, .097), 20), P = sg.attributes.position, uv = sg.attributes.uv; for (let k = 0; k < P.count; k++) uv.setXY(k, P.getX(k) / w / 2 + .5, P.getY(k) / h / 2 + .5);
-  const pt = TL.load('p_' + GARAGES[i].m + '.jpg' + VER); pt.colorSpace = THREE.SRGBColorSpace; const sm = new THREE.ShaderMaterial({ blending: THREE.NoBlending, uniforms: { m: { value: pt }, on: { value: 0 } }, vertexShader: QV.replace('gl_Position=vec4(position.xy,0.,1.);', 'gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);'), fragmentShader: 'varying vec2 u;uniform sampler2D m;uniform float on;void main(){float s=smoothstep(.16,0.,abs(u.x*.9+u.y*.42-.36))*.010+smoothstep(.05,0.,abs(u.x*.9+u.y*.42-.56))*.008;gl_FragColor=on>.5?vec4(vec3(s),-15.):vec4(texture2D(m,u).rgb*1.15,1.);}' }); add(sg, sm, 0, .012); if (o.real) { const q = add(sg, new THREE.MeshBasicMaterial({ map: pt, color: C(.9, .9, .9), fog: false }), 0, .014); q.layers.set(RL); g.children.forEach(k => k.layers.enable(RL)); q.layers.set(RL); sm.userData = q; }
+  const pt = new THREE.Texture(); pt.colorSpace = THREE.SRGBColorSpace; const need = () => { if (r.pt) return; r.pt = 1; IL.load('p_' + GARAGES[i].m + '.jpg' + VER, im => { pt.image = im; pt.needsUpdate = true; }, undefined, () => { r.pt = 0; }); }; r.need = need; const sm = new THREE.ShaderMaterial({ blending: THREE.NoBlending, uniforms: { m: { value: pt }, on: { value: 0 } }, vertexShader: QV.replace('gl_Position=vec4(position.xy,0.,1.);', 'gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);'), fragmentShader: 'varying vec2 u;uniform sampler2D m;uniform float on;void main(){float s=smoothstep(.16,0.,abs(u.x*.9+u.y*.42-.36))*.010+smoothstep(.05,0.,abs(u.x*.9+u.y*.42-.56))*.008;gl_FragColor=on>.5?vec4(vec3(s),-15.):vec4(texture2D(m,u).rgb*1.15,1.);}' }); add(sg, sm, 0, .012); if (o.real) { const q = add(sg, new THREE.MeshBasicMaterial({ map: pt, color: C(.9, .9, .9), fog: false }), 0, .014); q.layers.set(RL); g.children.forEach(k => k.layers.enable(RL)); q.layers.set(RL); sm.userData = q; }
   if (!o.real) { const steel = std({ color: base.clone().lerp(new THREE.Color(.75, .85, 1.1), .62), roughness: .38, metalness: 0 }); for (const x of [-.55, .55]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.042, .042, o.bot + .5, 24), steel), f = new THREE.Mesh(new THREE.CylinderGeometry(.16, .19, .05, 36), steel); p.position.set(x, (o.bot + .5) / 2 + .16, o.z - .07); f.position.set(x, .185, o.z - .07); for (const q of [p, f]) { q.castShadow = q.receiveShadow = true; r.hero.add(q); } } }
   if (!o.real) { const names = W['hero' + i].map(e => e.m); r.hero.children.slice(0, names.length).forEach((q, k) => { if (o.drop.includes(names[k])) q.visible = q.castShadow = false; }); r.hero.children.filter(q => q.isMesh && !q.visible).forEach(q => r.hero.remove(q));
   o.crew.forEach(([x, y, z, a, box], k) => { const c = r.crew[k]; c.position.x = x; if (y != null) c.position.y = y; c.position.z = z; c.rotation.y = -a * Math.PI / 180; c.userData.a = c.rotation.y; c.userData.y = c.position.y; if (box) { const q = new THREE.Mesh(new RoundedBoxGeometry(.50, box, .46, 5, .05), disc); q.position.set(x, .16 + box / 2, z); q.castShadow = q.receiveShadow = true; r.hero.add(q); } }); }
@@ -903,7 +904,7 @@ const sOfX150 = sOfX(165), curvAt = s => { at(s, 0, o2); const a = o2.tx, b = o2
 sun.shadow.autoUpdate = inLight.shadow.autoUpdate = false;
 pct = 80;
 async function warm() {
-  const all = [], ps = [], lt = []; world.traverse(o => { if (o.isMesh || o.isPoints) all.push(o); if (o.isLight) lt.push(o); });
+  const all = [], ps = [], lt = []; const dup = new Set(); world.traverse(o => { if (o.isMesh || o.isPoints) { const k = o.geometry.uuid + (o.material.uuid || ''); if (o.isInstancedMesh || !dup.has(k)) all.push(o); dup.add(k); } if (o.isLight) lt.push(o); });
   for (const o of all) { const t = R.getRenderTarget(); R.setRenderTarget(comp.renderTarget1); try { ps.push(R.compileAsync(o, cam, world)); } catch (_) {} R.setRenderTarget(t); await Y(); }
   await Promise.race([Promise.all(ps).catch(() => 0), new Promise(r => setTimeout(r, 20000))]); pct = 90;
   const W5 = 5, wc = new THREE.PerspectiveCamera(60, 1, .1, 9000); wc.position.set(40, 6, 40); wc.lookAt(40, 0, 0); wc.layers.set(W5); lt.forEach(l => l.layers.enable(W5));
@@ -916,7 +917,7 @@ async function warm() {
   }
   lt.forEach(l => l.layers.disable(W5)); A.depthTexture.dispose(); A.dispose(); Bt.dispose();
 }
-if (!TEST) await warm();
-ready = true; size(); snapFx = true; if (want != null) go(want); settled = true;
+await Promise.all(wait.slice(n1)); if (!TEST) await warm();
+{ let k = 0; const nx = () => { if (k < ROOMS.length) { ROOMS[k++].need?.(); setTimeout(nx, 700); } }; setTimeout(nx, TEST ? 0 : 1500); } ready = true; size(); snapFx = true; if (want != null) go(want); settled = true;
 window.LAP = { world, at, sOfX, frame, go, sim(t, until) { dry = true; let n = 0; for (let i = 0; i < t / .033; i++) { frame(.033); n++; if (until && until()) break; } dry = false; frame(.02); R.getContext().finish(); return n; }, get s() { return { st, S, v, D, G, intro, PL, sSk, sFly, sLand, GS, info: R.info.render }; }, set(o) { if ('S' in o) S = o.S; if ('v' in o) v = o.v; if ('intro' in o) intro = introT = o.intro; if ('mx' in o) mx = sx = o.mx; if ('held' in o) held = o.held; if ('D' in o) D = o.D; if ('t' in o) U.t.value = o.t; if ('st' in o) st = o.st; if ('cockpit' in o) cockpit = o.cockpit; snapCam = !!o.snap; } };
 document.body.dataset.ready = 1;
