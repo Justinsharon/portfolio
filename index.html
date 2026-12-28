@@ -128,10 +128,10 @@ body.lite #say .card,body.lite #gar .card{-webkit-backdrop-filter:none;backdrop-
 <script>
 (async () => {
   const far = 'https://justinsharon.github.io/portfolio/', local = /github\.io$/.test(location.host); let b = '';
-  if (!local) try { const c = new AbortController(); setTimeout(() => c.abort(), 2000); const r = await fetch(far + 'v.txt?' + Date.now(), { signal: c.signal, cache: 'no-store' }); if (r.ok && (await r.text()).trim() === '99235a6f') b = far; } catch (e) {}
+  if (!local) try { const c = new AbortController(); setTimeout(() => c.abort(), 2000); const r = await fetch(far + 'v.txt?' + Date.now(), { signal: c.signal, cache: 'no-store' }); if (r.ok && (await r.text()).trim() === '8940e525') b = far; } catch (e) {}
   window.BASE = b;
   for (const f of ['open.bin?v=3bbb0f4a', 'driver.bin?v=d0fbc4e7']) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = b + f; document.head.append(l); }
-  const go = q => { const s = document.createElement('script'); s.type = 'module'; s.src = q + 'lap.min.js?v=99235a6f'; s.onerror = () => { if (q) { window.BASE = ''; go(''); } }; document.head.append(s); }; go(b);
+  const go = q => { const s = document.createElement('script'); s.type = 'module'; s.src = q + 'lap.min.js?v=8940e525'; s.onerror = () => { if (q) { window.BASE = ''; go(''); } }; document.head.append(s); }; go(b);
 })();
 </script>
 </body>
