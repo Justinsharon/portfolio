@@ -494,10 +494,32 @@ function pane(k) {
   if (k === 'end') return { c: ROOMC.end, r: '', n: PLACES.end[0], l: rowH(['Looking for', PLACES.end[1]]) + rowH(['Outside work', OFFTRACK]), g: rowH(['Email', LINKS.mail]) + rowH(['Phone', LINKS.phone]) + btns([['Send an email', 'mailto:' + LINKS.mail], ['Call', TEL], ['LinkedIn', LINKS.linkedin], ['GitHub', LINKS.github]]) + `<div class="btns two">${CVA}<button id="again">Drive it again</button></div>` };
   const g = GARAGES[k]; return { c: g.c, r: g.r, n: g.n, l: statH(g.big, g.sub) + rowH(g.p[0]) + rowH(g.p[1]), g: (VID[k] ? '' : `<video muted loop playsinline autoplay poster="${at1('p_' + g.m + '.jpg')}" src="${TEST ? '' : at1(g.m + '.mp4')}" aria-label="${esc(g.n)} on screen"></video>`) + rowH(g.p[2]) + rowH(g.p[3]) + btns(g.l) };
 }
-const VE = $('scr'); let veOn = -1; const vm = new THREE.Matrix4(), v2 = new THREE.Matrix4();
+const VE = $('scr'); let veOn = -1;
+// garage videos: the next ones download quietly while you drive, so a video is ready when you stop
+const VB = [], VL = { i: -1, p: 0, c: null, hold: false, run: false };
+const vidUse = (i, u) => { VE.src = u; VE.play().catch(() => {}); };
+function vidNext() { const n = GARAGES.length, a = st === 'parked' || st === 'parking' ? G : st === 'intro' || st === 'lights' ? 0 : Math.max(0, GS.findIndex(q => q > S - 4)); for (let k = 0; k < n; k++) { const i = (a + k) % n; if (!VB[i]) return i; } return -1; }
+async function vidLoad() {
+  if (VL.run || TEST || navigator.connection?.saveData) return; VL.run = true; let miss = 0;
+  while (!VL.hold && miss < 4) {
+    const i = vidNext(); if (i < 0) break; VL.i = i; VL.p = 0; VL.c = new AbortController();
+    try {
+      const q = await fetch(at1(GARAGES[i].m + '.mp4'), { signal: VL.c.signal, priority: 'low' }); if (!q.ok) throw Error(q.status); const len = +q.headers.get('content-length') || 1e6, rd = q.body.getReader(), parts = []; let n = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; VL.p = n / len; }
+      VB[i] = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' })); miss = 0; if (veOn === i && !VE.getAttribute('src')) vidUse(i, VB[i]);
+    } catch (e) { if (veOn === i && !VE.getAttribute('src')) vidUse(i, at1(GARAGES[i].m + '.mp4')); if (!VL.hold) { miss++; await new Promise(r => setTimeout(r, 1500 * miss)); } }
+    VL.i = -1;
+  }
+  VL.run = false;
+}
+const vidGo = () => { VL.hold = false; setTimeout(vidLoad, 60); };
+VE.addEventListener('canplaythrough', vidGo);
+function vidShow(i) { // ready: play at once. Nearly here: wait for it. Otherwise stream it, and give it the whole connection
+  VE.pause(); VE.removeAttribute('src'); if (VB[i]) { vidUse(i, VB[i]); vidGo(); } else if (VL.i === i && VL.p > .5) VE.load(); else { VL.hold = true; VL.c?.abort(); vidUse(i, at1(GARAGES[i].m + '.mp4')); }
+} const vm = new THREE.Matrix4(), v2 = new THREE.Matrix4();
 function screenTick() { // keep the web video exactly behind the glass
   const r = st === 'parked' || st === 'parking' || st === 'leaving' ? ROOMS[G] : null, s = r && r.vid, id = s ? G : -1;
-  if (id !== veOn) { if (veOn >= 0) ROOMS[veOn].vid.sm.uniforms.on.value = 0; veOn = id; if (s) { r.need?.(); VE.poster = at1('p_' + GARAGES[G].m + '.jpg'); VE.src = at1(GARAGES[G].m + '.mp4'); VE.setAttribute('aria-label', GARAGES[G].n + ' on screen'); VE.style.display = 'block'; VE.play().catch(() => {}); } else { VE.pause(); VE.style.display = 'none'; } }
+  if (id !== veOn) { if (veOn >= 0) ROOMS[veOn].vid.sm.uniforms.on.value = 0; veOn = id; if (s) { r.need?.(); VE.poster = at1('p_' + GARAGES[G].m + '.jpg'); vidShow(G); VE.setAttribute('aria-label', GARAGES[G].n + ' on screen'); VE.style.display = 'block'; } else { VE.pause(); vidGo(); VE.style.display = 'none'; } }
   if (!s) return; const w = innerWidth, h = innerHeight, ew = 960, eh = 540; if (VE.readyState > 1 && VE.currentTime > 0) s.sm.uniforms.on.value = 1;
   if (w !== s.fw || h !== s.fh) { s.fw = w; s.fh = h; let k = 1; if (w > 700 && w > h) { const card = clamp(w * .24, 270, 400) + clamp(w * .032, 20, 56) + 12, A = w / h, see = 2 * Math.tan(clamp(2 * Math.atan(3 / A / 4.55) * 57.3, 43, 60) / 114.6) * A * s.dist; k = clamp((1 - 2 * card / w) * see / 2 / (s.w + s.b), .72, s.max); } s.g.scale.set(k, k, 1); s.g.position.y = s.bot + (s.h + s.b) * k; if (s.dist > 5) s.g.rotation.x = -Math.atan((1.72 - (w < h ? -.35 : 1.04)) / 4.55); } s.g.updateWorldMatrix(true, false); cam.updateMatrixWorld();
   vm.set(w / 2, 0, 0, w / 2, 0, -h / 2, 0, h / 2, 0, 0, 1, 0, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse).multiply(s.g.matrixWorld).multiply(v2.set(s.w * 2.012 / ew, 0, 0, -s.w * 1.006, 0, -s.h * 2.012 / eh, 0, s.h * 1.006, 0, 0, 1, .012, 0, 0, 0, 1));
@@ -1188,6 +1210,6 @@ async function warm() {
   lt.forEach(l => l.layers.disable(W5)); A.depthTexture.dispose(); A.dispose(); Bt.dispose();
 }
 await Promise.all(wait.slice(n1)); tidy(world); if (!TEST) await warm();
-{ let k = 0; const nx = () => { if (k < ROOMS.length) { ROOMS[k++].need?.(); setTimeout(nx, 700); } }; setTimeout(nx, TEST ? 0 : 1500); } ready = true; size(); snapFx = true; if (want != null) go(want); settled = true;
+{ let k = 0; const nx = () => { if (k < ROOMS.length) { ROOMS[k++].need?.(); setTimeout(nx, 700); } }; setTimeout(nx, TEST ? 0 : 1500); } ready = true; size(); snapFx = true; if (want != null) go(want); settled = true; vidGo();
 if (TEST) { window.CARX = car; } window.LAP = { get R() { return R; }, studio, world, at, sOfX, frame, go, sim(t, until) { dry = true; let n = 0; for (let i = 0; i < t / .033; i++) { frame(.033); n++; if (until && until()) break; } dry = false; frame(.02); R.getContext().finish(); return n; }, get s() { return { st, S, v, D, G, intro, PL, sSk, sFly, sLand, GS, info: R.info.render }; }, set(o) { if ('S' in o) S = o.S; if ('v' in o) v = o.v; if ('intro' in o) intro = introT = o.intro; if ('mx' in o) mx = sx = o.mx; if ('held' in o) held = o.held; if ('D' in o) D = o.D; if ('t' in o) U.t.value = o.t; if ('st' in o) st = o.st; if ('cockpit' in o) cockpit = o.cockpit; snapCam = !!o.snap; } };
 document.body.dataset.ready = 1;
